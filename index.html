@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Планировщик отпусков 2027</title>
+<style>
+:root{--bg:#f6f5f2;--card:#fff;--tx:#1d1d1b;--mut:#6b6a66;--bd:#e2e0da;--hol:#d6323a;--blk:#e9e7e1;--tat:#cfd8e6;--err:#b42318;--errbg:#fdecea;--ok:#0f7b4f;--okbg:#e6f5ee;--acc:#2b5fd9;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#171716;--card:#222220;--tx:#efeeea;--mut:#a3a29c;--bd:#3a3a37;--hol:#ff7b80;--blk:#33332f;--tat:#3a4558;--err:#ff9d94;--errbg:#3b1f1c;--ok:#6fd6a4;--okbg:#17302400;--acc:#7aa2ff;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#171716;--card:#222220;--tx:#efeeea;--mut:#a3a29c;--bd:#3a3a37;--hol:#ff7b80;--blk:#33332f;--tat:#3a4558;--err:#ff9d94;--errbg:#3b1f1c;--ok:#6fd6a4;--okbg:#173024;--acc:#7aa2ff;color-scheme:dark}
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:1100px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:22px;margin:0 0 4px}h2{font-size:15px;margin:0 0 10px}
+.sub{color:var(--mut);margin:0 0 16px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px;margin-bottom:14px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+label{display:flex;flex-direction:column;font-size:12px;color:var(--mut);gap:4px}
+select,input,button{font:inherit;padding:8px 10px;border-radius:8px;border:1px solid var(--bd);background:var(--card);color:var(--tx)}
+button{cursor:pointer;background:var(--acc);color:#fff;border-color:transparent;font-weight:600}
+button.x{background:none;color:var(--mut);border:none;padding:2px 6px}
+#msg{margin-top:10px;padding:8px 10px;border-radius:8px;display:none}
+#msg.e{display:block;background:var(--errbg);color:var(--err)}
+#msg.o{display:block;background:var(--okbg);color:var(--ok)}
+.emps{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+.emp{border:1px solid var(--bd);border-radius:10px;padding:10px}
+.emp b{display:flex;align-items:center;gap:6px}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+.emp ul{list-style:none;margin:6px 0;padding:0;font-size:13px}
+.emp li{display:flex;justify-content:space-between;align-items:center}
+.st{font-size:12px;color:var(--mut)}.st.bad{color:var(--err)}.st.good{color:var(--ok)}
+.cal{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.mon h3{font-size:13px;margin:0 0 4px}
+.g{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;font-size:11px;text-align:center}
+.g .wd{color:var(--mut)}
+.c{position:relative;min-height:30px;border-radius:5px;padding-top:2px;border:1px solid transparent}
+.c.we{color:var(--hol)}.c.h{color:var(--hol);font-weight:700;border-color:var(--hol)}
+.c.b{background:var(--blk)}
+.c.t{background:repeating-linear-gradient(45deg,var(--tat),var(--tat) 4px,transparent 4px,transparent 8px)}
+.bars{position:absolute;left:2px;right:2px;bottom:2px;display:flex;gap:1px;height:4px}
+.bars i{flex:1;border-radius:2px}
+.lg{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--mut);margin-top:10px}
+.lg span{display:inline-flex;align-items:center;gap:5px}
+.sw{width:14px;height:14px;border-radius:4px;border:1px solid var(--bd);display:inline-block}
+details{font-size:13px;color:var(--mut)}summary{cursor:pointer}
+.set label{min-width:130px;max-width:190px}.set input[type=number]{width:100%}.tl{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px;font-size:13px}.tl .tr{background:var(--bg);border:1px solid var(--bd);border-radius:8px;padding:2px 4px 2px 8px}.set .chk{flex-direction:row;align-items:center;gap:6px;font-size:13px;color:var(--tx);max-width:none}.set .chk input{padding:0}button.s{background:var(--card);color:var(--tx);border:1px solid var(--bd)}#audit{margin-top:10px}
+</style>
+</head>
+<body>
+<main>
+<h1>Планировщик отпусков на 2027 год</h1>
+<p class="st" id="cloud"></p>
+<p class="sub">Праздники по производственному календарю РФ, проверка правил команды и отпусков Татьяны.</p>
+
+<div class="card">
+<h2>Добавить часть отпуска</h2>
+<div class="row">
+<label>Сотрудник<select id="emp"></select></label>
+<label>С<input type="date" id="a" min="2027-01-01" max="2027-12-31"></label>
+<label>По (включительно)<input type="date" id="b" min="2027-01-01" max="2027-12-31"></label>
+<button id="add">Добавить</button>
+</div>
+<div id="msg" role="status" aria-live="polite"></div>
+<details style="margin-top:10px"><summary>Какие правила проверяются</summary><ul id="rules"></ul></details>
+</div>
+
+<div class="card set"><h2>Параметры правил</h2>
+<div class="row">
+<label>Закрыто дней до начала квартала<input type="number" id="pBefore" min="0" max="60"></label>
+<label>Закрыто дней с начала квартала<input type="number" id="pAfter" min="0" max="60"></label>
+<label>Макс. в отпуске одновременно<input type="number" id="pMax" min="1" max="4"></label>
+<label>Мин. длина главной части, дн.<input type="number" id="pMain" min="1" max="28"></label>
+<label>Остальные части кратны, дн.<input type="number" id="pMult" min="1" max="28"></label>
+<label class="chk"><input type="checkbox" id="pOM">Оля и Маша не пересекаются</label>
+</div>
+<div class="tl"><b>Отпуска Татьяны:</b><span class="tl" id="tl" style="margin:0"></span><input type="date" id="tA" min="2027-01-01" max="2027-12-31" aria-label="С"><input type="date" id="tB" min="2027-01-01" max="2027-12-31" aria-label="По"><button class="s" id="tAdd">Добавить</button></div>
+<div class="tl"><button class="s" id="reset">Сбросить к исходным</button><span class="st">Настройки сохраняются в этом браузере.</span></div>
+<div id="audit" class="st" role="status" aria-live="polite"></div>
+</div>
+
+<div class="card"><h2>Команда</h2><div class="emps" id="emps"></div></div>
+
+<div class="card"><h2>Календарь</h2>
+<div class="cal" id="cal"></div>
+<div class="lg">
+<span><i class="sw" style="border-color:var(--hol)"></i>Праздник</span>
+<span><i class="sw" style="background:var(--blk)"></i>Закрыто вокруг начала квартала</span>
+<span><i class="sw" style="background:repeating-linear-gradient(45deg,var(--tat),var(--tat) 3px,transparent 3px,transparent 6px)"></i>Отпуск Татьяны</span>
+<span id="lgE"></span>
+</div></div>
+</main>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+// ВСТАВЬТЕ сюда настройки из Firebase (Project settings → Your apps → Config). Пока apiKey = "ВСТАВЬТЕ", страница работает локально.
+const FB={apiKey:"ВСТАВЬТЕ",authDomain:"",projectId:"",appId:""};
+const EMP=[["Оля","#e0529b"],["Маша","#8e5bd6"],["Вика","#14a38b"],["Алексей","#e08a1e"]];
+const TAT0=[["2027-02-01","2027-02-07"],["2027-08-02","2027-08-15"],["2027-11-01","2027-11-07"]];let TAT=TAT0.map(t=>t.slice());
+const HOL=[["2027-01-01","2027-01-10","Новогодние каникулы"],["2027-02-21","2027-02-23","День защитника Отечества"],["2027-03-06","2027-03-08","Международный женский день"],["2027-05-01","2027-05-03","Праздник Весны и Труда"],["2027-05-08","2027-05-10","День Победы"],["2027-06-12","2027-06-14","День России"],["2027-11-04","2027-11-07","День народного единства"],["2027-12-31","2027-12-31","Перенесённый выходной"]];
+const MN=["Январь","Февраль","Март","Апрель","Май","Июнь","Июль","Август","Сентябрь","Октябрь","Ноябрь","Декабрь"];
+const DAY=864e5,ms=s=>Date.parse(s+"T00:00:00Z"),iso=m=>new Date(m).toISOString().slice(0,10);
+const nd=(a,b)=>(ms(b)-ms(a))/DAY+1;
+const fmt=s=>s.slice(8)+"."+s.slice(5,7);
+function range(a,b,fn){for(let m=ms(a);m<=ms(b);m+=DAY)fn(iso(m))}
+const hol={};let blk={},tat={};
+const P0={before:14,after:14,max:3,main:14,mult:7,om:true},P=Object.assign({},P0);
+HOL.forEach(h=>range(h[0],h[1],d=>hol[d]=h[2]));
+function rebuild(){blk={};tat={};TAT.forEach(t=>range(t[0],t[1],d=>tat[d]=1));["2027-01-01","2027-04-01","2027-07-01","2027-10-01"].forEach(q=>range(iso(ms(q)-P.before*DAY),iso(ms(q)+(P.after-1)*DAY),d=>blk[d]=q))}
+let vac={};EMP.forEach(e=>vac[e[0]]=[]);
+try{const s=JSON.parse(localStorage.getItem("vac27")||"null");if(s)EMP.forEach(e=>{if(Array.isArray(s[e[0]]))vac[e[0]]=s[e[0]]})}catch(e){}
+function setSt(t,bad){const x=document.getElementById("cloud");if(x){x.textContent=t;x.className="st "+(bad?"bad":"good")}}
+let db=null;
+if(FB.apiKey&&FB.apiKey!=="ВСТАВЬТЕ"){try{firebase.initializeApp(FB);db=firebase.firestore()}catch(x){db=null}}
+const save=(who)=>{try{localStorage.setItem("vac27",JSON.stringify(vac))}catch(x){}
+if(db)(who?[who]:EMP.map(m=>m[0])).forEach(n=>db.collection("plan").doc(n).set({json:JSON.stringify(vac[n]),t:Date.now()}).catch(()=>setSt("Не удалось сохранить в общую базу",1)))};
+try{const c=JSON.parse(localStorage.getItem("vac27cfg")||"null");if(c){Object.keys(P0).forEach(k=>{if(c.P&&typeof c.P[k]===typeof P0[k])P[k]=c.P[k]});if(Array.isArray(c.TAT))TAT=c.TAT.filter(t=>Array.isArray(t)&&t.length===2)}}catch(e){}
+const saveCfg=()=>{try{localStorage.setItem("vac27cfg",JSON.stringify({P,TAT}))}catch(x){}
+if(db)db.collection("plan").doc("cfg").set({json:JSON.stringify({P,TAT}),t:Date.now()}).catch(()=>setSt("Не удалось сохранить настройки в общую базу",1))};
+rebuild();
+const overlap=(p,a,b)=>p[0]<=b&&a<=p[1];
+
+function check(emp,a,b){
+if(!a||!b)return"Укажите обе даты.";
+if(b<a)return"Дата окончания раньше даты начала.";
+if(a<"2027-01-01"||b>"2027-12-31")return"Даты должны быть в пределах 2027 года.";
+const n=nd(a,b);
+if(vac[emp].some(p=>overlap(p,a,b)))return"Пересекается с другим отпуском этого сотрудника.";
+let bad=null;range(a,b,d=>{if(!bad&&blk[d])bad=d});
+if(bad)return"Дата "+fmt(bad)+" попадает в закрытый период рядом с началом квартала ("+P.before+" дн. до и "+P.after+" дн. с "+fmt(blk[bad])+").";
+if(TAT.some(t=>overlap(t,a,b)))return"Пересекается с отпуском Татьяны.";
+if(P.om&&(emp==="Оля"||emp==="Маша")){const o=emp==="Оля"?"Маша":"Оля";if(vac[o].some(p=>overlap(p,a,b)))return"Пересекается с отпуском: "+o+". Оля и Маша не должны совпадать."}
+let over=null;range(a,b,d=>{if(over)return;const c=EMP.filter(e=>e[0]!==emp&&vac[e[0]].some(p=>p[0]<=d&&d<=p[1])).length;if(c>=P.max)over=d});
+if(over)return"На "+fmt(over)+" в отпуске уже "+P.max+" чел., больше "+P.max+" одновременно нельзя.";
+if(n<P.mult)return"Часть отпуска должна быть не короче "+P.mult+" дн. (сейчас "+n+").";
+if(n%P.mult!==0){
+if(n<P.main)return"Часть короче "+P.main+" дн. должна быть кратна "+P.mult+" (сейчас "+n+").";
+if(vac[emp].some(p=>nd(p[0],p[1])%P.mult!==0))return"Не кратная "+P.mult+" часть может быть только одна (она же не менее "+P.main+" дн.).";}
+return null}
+
+function status(emp){
+const ps=vac[emp],tot=ps.reduce((s,p)=>s+nd(p[0],p[1]),0);
+const has14=ps.some(p=>nd(p[0],p[1])>=P.main);
+return{tot,has14,n:ps.length}}
+
+function msg(t,k){const m=document.getElementById("msg");m.textContent=t;m.className=k||""}
+function render(){
+const box=document.getElementById("emps");box.innerHTML="";
+EMP.forEach(([n,c])=>{
+const s=status(n),d=document.createElement("div");d.className="emp";
+const ps=vac[n].slice().sort((x,y)=>x[0]<y[0]?-1:1);
+d.innerHTML='<b><span class="dot" style="background:'+c+'"></span>'+n+'</b><ul>'+(ps.map(p=>'<li><span>'+fmt(p[0])+' – '+fmt(p[1])+' ('+nd(p[0],p[1])+' дн.)</span><button class="x" data-e="'+n+'" data-a="'+p[0]+'" title="Удалить" aria-label="Удалить">✕</button></li>').join("")||'<li class="st">Пока нет отпусков</li>')+'</ul><div class="st '+(s.n&&!s.has14?"bad":s.n?"good":"")+'">Всего: '+s.tot+' дн.'+(s.n&&!s.has14?' · нужна часть не менее '+P.main+' дн.':'')+'</div>';
+box.appendChild(d)});
+box.querySelectorAll(".x").forEach(b=>b.onclick=()=>{vac[b.dataset.e]=vac[b.dataset.e].filter(p=>p[0]!==b.dataset.a);save(b.dataset.e);render()});
+const cal=document.getElementById("cal");cal.innerHTML="";
+MN.forEach((mn,mi)=>{
+const first=new Date(Date.UTC(2027,mi,1)),dim=new Date(Date.UTC(2027,mi+1,0)).getUTCDate();
+const off=(first.getUTCDay()+6)%7;
+let h='<div class="mon"><h3>'+mn+'</h3><div class="g">'+["Пн","Вт","Ср","Чт","Пт","Сб","Вс"].map(x=>'<div class="wd">'+x+'</div>').join("");
+for(let i=0;i<off;i++)h+="<div></div>";
+for(let d=1;d<=dim;d++){
+const ds="2027-"+String(mi+1).padStart(2,"0")+"-"+String(d).padStart(2,"0"),wd=(off+d-1)%7;
+const cls=["c"];if(wd>4)cls.push("we");if(hol[ds])cls.push("h");if(blk[ds])cls.push("b");if(tat[ds])cls.push("t");
+const bars=EMP.filter(e=>vac[e[0]].some(p=>p[0]<=ds&&ds<=p[1])).map(e=>'<i style="background:'+e[1]+'"></i>').join("");
+h+='<div class="'+cls.join(" ")+'"'+(hol[ds]?' title="'+hol[ds]+'"':'')+'>'+d+(bars?'<div class="bars">'+bars+'</div>':'')+'</div>'}
+cal.insertAdjacentHTML("beforeend",h+"</div></div>")})}
+
+const sel=document.getElementById("emp");
+EMP.forEach(e=>sel.insertAdjacentHTML("beforeend","<option>"+e[0]+"</option>"));
+document.getElementById("lgE").innerHTML=EMP.map(e=>'<span><i class="sw" style="background:'+e[1]+'"></i>'+e[0]+'</span>').join(" ");
+document.getElementById("add").onclick=()=>{
+const e=sel.value,a=document.getElementById("a").value,b=document.getElementById("b").value;
+const er=check(e,a,b);
+if(er){msg(er,"e");return}
+vac[e].push([a,b]);save(e);render();
+const s=status(e);
+msg("Добавлено: "+e+", "+fmt(a)+" – "+fmt(b)+" ("+nd(a,b)+" дн.)."+(s.has14?"":" Не забудьте часть не менее "+P.main+" дн."),"o")};
+const $=id=>document.getElementById(id);
+const PK=[["pBefore","before",0,60],["pAfter","after",0,60],["pMax","max",1,4],["pMain","main",1,28],["pMult","mult",1,28]];
+function audit(){const out=[];EMP.forEach(([e])=>vac[e].slice().forEach(p=>{const keep=vac[e];vac[e]=keep.filter(q=>q!==p);const er=check(e,p[0],p[1]);vac[e]=keep;if(er)out.push(e+" "+fmt(p[0])+"–"+fmt(p[1])+": "+er)}));$("audit").className="st "+(out.length?"bad":"good");$("audit").textContent=out.length?"Не соответствуют правилам: "+out.join("; "):"Все внесённые отпуска соответствуют правилам."}
+function settings(){
+PK.forEach(([i,k])=>$(i).value=P[k]);$("pOM").checked=P.om;
+$("tl").innerHTML=TAT.map((t,i)=>'<span class="tr">'+fmt(t[0])+' – '+fmt(t[1])+' <button class="x" data-i="'+i+'" aria-label="Удалить">✕</button></span>').join("")||'<span class="st">нет</span>';
+$("tl").querySelectorAll(".x").forEach(b=>b.onclick=()=>{TAT.splice(+b.dataset.i,1);applyCfg()});
+$("rules").innerHTML=(P.om?'<li>Оля и Маша не пересекаются.</li>':'')+'<li>Одновременно в отпуске не больше '+P.max+' из четырёх (Татьяна не считается).</li><li>Закрыто '+P.before+' дн. до начала квартала и '+P.after+' дн. с начала (1 янв., 1 апр., 1 июля, 1 окт.).</li><li>Нельзя пересекаться с отпусками Татьяны: '+(TAT.map(t=>fmt(t[0])+"–"+fmt(t[1])).join(", ")||"нет")+'.</li><li>Хотя бы одна часть не менее '+P.main+' дн., остальные кратны '+P.mult+'.</li>'}
+function applyCfg(){rebuild();saveCfg();settings();render();audit()}
+PK.forEach(([i,k,lo,hi])=>$(i).onchange=()=>{let v=Math.round(+$(i).value);if(!(v>=lo))v=lo;if(v>hi)v=hi;P[k]=v;applyCfg()});
+$("pOM").onchange=()=>{P.om=$("pOM").checked;applyCfg()};
+$("tAdd").onclick=()=>{const a=$("tA").value,b=$("tB").value;if(!a||!b||b<a||a<"2027-01-01"||b>"2027-12-31"){$("audit").className="st bad";$("audit").textContent="Укажите корректные даты отпуска Татьяны в пределах 2027 года.";return}TAT.push([a,b]);TAT.sort((x,y)=>x[0]<y[0]?-1:1);$("tA").value="";$("tB").value="";applyCfg()};
+$("reset").onclick=()=>{Object.assign(P,P0);TAT=TAT0.map(t=>t.slice());applyCfg()};
+settings();render();audit();
+if(db){setSt("Подключение к общей базе…");
+db.collection("plan").onSnapshot(s=>{s.docs.forEach(d=>{try{const j=JSON.parse(d.data().json);
+if(d.id==="cfg"){if(j.P)Object.keys(P0).forEach(k=>{if(typeof j.P[k]===typeof P0[k])P[k]=j.P[k]});if(Array.isArray(j.TAT))TAT=j.TAT.filter(t=>Array.isArray(t)&&t.length===2);rebuild()}
+else if(vac[d.id]&&Array.isArray(j))vac[d.id]=j}catch(x){}});
+settings();render();audit();setSt("Общая база подключена: изменения видны всем сразу.",0)},er=>setSt("Нет связи с базой ("+er.code+"). Работаем локально.",1))}
+else setSt("Локальный режим: данные только в этом браузере.",0);
+</script>
+</body>
+</html>
