@@ -104,7 +104,7 @@ const nd=(a,b)=>(ms(b)-ms(a))/DAY+1;
 const fmt=s=>s.slice(8)+"."+s.slice(5,7);
 function range(a,b,fn){for(let m=ms(a);m<=ms(b);m+=DAY)fn(iso(m))}
 const hol={};let blk={},tat={};
-const P0={before:14,after:14,max:3,main:14,mult:7,om:true},P=Object.assign({},P0);
+const P0={before:14,after:14,max:2,main:14,mult:7,om:true},P=Object.assign({},P0);
 HOL.forEach(h=>range(h[0],h[1],d=>hol[d]=h[2]));
 function rebuild(){blk={};tat={};TAT.forEach(t=>range(t[0],t[1],d=>tat[d]=1));["2027-01-01","2027-04-01","2027-07-01","2027-10-01"].forEach(q=>range(iso(ms(q)-P.before*DAY),iso(ms(q)+(P.after-1)*DAY),d=>blk[d]=q))}
 let vac={};EMP.forEach(e=>vac[e[0]]=[]);
@@ -188,6 +188,7 @@ PK.forEach(([i,k,lo,hi])=>$(i).onchange=()=>{let v=Math.round(+$(i).value);if(!(
 $("pOM").onchange=()=>{P.om=$("pOM").checked;applyCfg()};
 $("tAdd").onclick=()=>{const a=$("tA").value,b=$("tB").value;if(!a||!b||b<a||a<"2027-01-01"||b>"2027-12-31"){$("audit").className="st bad";$("audit").textContent="Укажите корректные даты отпуска Татьяны в пределах 2027 года.";return}TAT.push([a,b]);TAT.sort((x,y)=>x[0]<y[0]?-1:1);$("tA").value="";$("tB").value="";applyCfg()};
 $("reset").onclick=()=>{Object.assign(P,P0);TAT=TAT0.map(t=>t.slice());applyCfg()};
+const aI=$("a"),bI=$("b");aI.onchange=()=>{if(!aI.value)return;bI.min=aI.value;if(!bI.value||bI.value<aI.value)bI.value=aI.value};
 settings();render();audit();
 if(db){setSt("Подключение к общей базе…");
 db.collection("plan").onSnapshot(s=>{s.docs.forEach(d=>{try{const j=JSON.parse(d.data().json);
