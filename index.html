@@ -45,6 +45,7 @@ button.x{background:none;color:var(--mut);border:none;padding:2px 6px}
 .sw{width:14px;height:14px;border-radius:4px;border:1px solid var(--bd);display:inline-block}
 details{font-size:13px;color:var(--mut)}summary{cursor:pointer}
 .set label{min-width:130px;max-width:190px}.set input[type=number]{width:100%}.tl{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px;font-size:13px}.tl .tr{background:var(--bg);border:1px solid var(--bd);border-radius:8px;padding:2px 4px 2px 8px}.set .chk{flex-direction:row;align-items:center;gap:6px;font-size:13px;color:var(--tx);max-width:none}.set .chk input{padding:0}button.s{background:var(--card);color:var(--tx);border:1px solid var(--bd)}#audit{margin-top:10px}
+.c[data-d]{cursor:pointer;user-select:none;-webkit-user-select:none}.c.sel{outline:2px solid var(--acc);outline-offset:-2px;background:rgba(43,95,217,.25)}.x.ed{font-size:14px}.ov{display:block;color:var(--mut);font-size:11px}.hint{margin:8px 0 0;font-size:12px;color:var(--mut)}
 </style>
 </head>
 <body>
@@ -59,8 +60,9 @@ details{font-size:13px;color:var(--mut)}summary{cursor:pointer}
 <label>Сотрудник<select id="emp"></select></label>
 <label>С<input type="date" id="a" min="2027-01-01" max="2027-12-31"></label>
 <label>По (включительно)<input type="date" id="b" min="2027-01-01" max="2027-12-31"></label>
-<button id="add">Добавить</button>
+<button id="add">Добавить</button><button class="s" id="cancel" style="display:none">Отмена</button>
 </div>
+<p class="hint">Даты можно выделить прямо в календаре ниже: протяните мышью по дням или нажмите на первый и на последний день. Кнопка ✎ у отпуска в списке команды позволяет его изменить. Наведите курсор на день, чтобы увидеть, кто в отпуске, а у каждого отпуска в списке указано, с кем он пересекается.</p>
 <div id="msg" role="status" aria-live="polite"></div>
 <details style="margin-top:10px"><summary>Какие правила проверяются</summary><ul id="rules"></ul></details>
 </div>
@@ -109,6 +111,8 @@ HOL.forEach(h=>range(h[0],h[1],d=>hol[d]=h[2]));
 function rebuild(){blk={};tat={};TAT.forEach(t=>range(t[0],t[1],d=>tat[d]=1));["2027-01-01","2027-04-01","2027-07-01","2027-10-01"].forEach(q=>range(iso(ms(q)-P.before*DAY),iso(ms(q)+(P.after-1)*DAY),d=>blk[d]=q))}
 let vac={};EMP.forEach(e=>vac[e[0]]=[]);
 try{const s=JSON.parse(localStorage.getItem("vac27")||"null");if(s)EMP.forEach(e=>{if(Array.isArray(s[e[0]]))vac[e[0]]=s[e[0]]})}catch(e){}
+function others(emp,a,b){const r=[];EMP.forEach(([n])=>{if(n===emp)return;vac[n].forEach(q=>{if(q[0]<=b&&a<=q[1])r.push({n,a:q[0]>a?q[0]:a,b:q[1]<b?q[1]:b})})});return r}
+const ovStr=o=>o.map(x=>x.n+" "+fmt(x.a)+(x.a===x.b?"":"–"+fmt(x.b))).join(", ");
 function setSt(t,bad){const x=document.getElementById("cloud");if(x){x.textContent=t;x.className="st "+(bad?"bad":"good")}}
 let db=null;
 if(FB.apiKey&&FB.apiKey!=="ВСТАВЬТЕ"){try{firebase.initializeApp(FB);db=firebase.firestore()}catch(x){db=null}}
@@ -149,9 +153,10 @@ const box=document.getElementById("emps");box.innerHTML="";
 EMP.forEach(([n,c])=>{
 const s=status(n),d=document.createElement("div");d.className="emp";
 const ps=vac[n].slice().sort((x,y)=>x[0]<y[0]?-1:1);
-d.innerHTML='<b><span class="dot" style="background:'+c+'"></span>'+n+'</b><ul>'+(ps.map(p=>'<li><span>'+fmt(p[0])+' – '+fmt(p[1])+' ('+nd(p[0],p[1])+' дн.)</span><button class="x" data-e="'+n+'" data-a="'+p[0]+'" title="Удалить" aria-label="Удалить">✕</button></li>').join("")||'<li class="st">Пока нет отпусков</li>')+'</ul><div class="st '+(s.n&&!s.has14?"bad":s.n?"good":"")+'">Всего: '+s.tot+' дн.'+(s.n&&!s.has14?' · нужна часть не менее '+P.main+' дн.':'')+'</div>';
+d.innerHTML='<b><span class="dot" style="background:'+c+'"></span>'+n+'</b><ul>'+(ps.map(p=>'<li><span>'+fmt(p[0])+' – '+fmt(p[1])+' ('+nd(p[0],p[1])+' дн.)<small class="ov">'+(function(o){return o.length?'вместе с: '+ovStr(o):'без пересечений'})(others(n,p[0],p[1]))+'</small></span><span><button class="x ed" data-e="'+n+'" data-a="'+p[0]+'" data-b="'+p[1]+'" title="Изменить" aria-label="Изменить">✎</button><button class="x" data-e="'+n+'" data-a="'+p[0]+'" title="Удалить" aria-label="Удалить">✕</button></span></li>').join("")||'<li class="st">Пока нет отпусков</li>')+'</ul><div class="st '+(s.n&&!s.has14?"bad":s.n?"good":"")+'">Всего: '+s.tot+' дн.'+(s.n&&!s.has14?' · нужна часть не менее '+P.main+' дн.':'')+'</div>';
 box.appendChild(d)});
-box.querySelectorAll(".x").forEach(b=>b.onclick=()=>{vac[b.dataset.e]=vac[b.dataset.e].filter(p=>p[0]!==b.dataset.a);save(b.dataset.e);render()});
+box.querySelectorAll(".x:not(.ed)").forEach(b=>b.onclick=()=>{if(EDIT&&EDIT.e===b.dataset.e&&EDIT.a===b.dataset.a)setEdit(null);vac[b.dataset.e]=vac[b.dataset.e].filter(p=>p[0]!==b.dataset.a);save(b.dataset.e);render()});
+box.querySelectorAll(".ed").forEach(b=>b.onclick=()=>startEdit(b.dataset.e,b.dataset.a,b.dataset.b));
 const cal=document.getElementById("cal");cal.innerHTML="";
 MN.forEach((mn,mi)=>{
 const first=new Date(Date.UTC(2027,mi,1)),dim=new Date(Date.UTC(2027,mi+1,0)).getUTCDate();
@@ -161,20 +166,14 @@ for(let i=0;i<off;i++)h+="<div></div>";
 for(let d=1;d<=dim;d++){
 const ds="2027-"+String(mi+1).padStart(2,"0")+"-"+String(d).padStart(2,"0"),wd=(off+d-1)%7;
 const cls=["c"];if(wd>4)cls.push("we");if(hol[ds])cls.push("h");if(blk[ds])cls.push("b");if(tat[ds])cls.push("t");
-const bars=EMP.filter(e=>vac[e[0]].some(p=>p[0]<=ds&&ds<=p[1])).map(e=>'<i style="background:'+e[1]+'"></i>').join("");
-h+='<div class="'+cls.join(" ")+'"'+(hol[ds]?' title="'+hol[ds]+'"':'')+'>'+d+(bars?'<div class="bars">'+bars+'</div>':'')+'</div>'}
-cal.insertAdjacentHTML("beforeend",h+"</div></div>")})}
+const on=EMP.filter(e=>vac[e[0]].some(p=>p[0]<=ds&&ds<=p[1]));const bars=on.map(e=>'<i style="background:'+e[1]+'"></i>').join("");const tt=[hol[ds],on.length?"В отпуске: "+on.map(e=>e[0]).join(", "):"",tat[ds]?"Отпуск Татьяны":"",blk[ds]?"Закрытый период":""].filter(Boolean).join(" · ");
+h+='<div class="'+cls.join(" ")+'" data-d="'+ds+'"'+(tt?' title="'+tt+'"':'')+'>'+d+(bars?'<div class="bars">'+bars+'</div>':'')+'</div>'}
+cal.insertAdjacentHTML("beforeend",h+"</div></div>")});paint()}
 
 const sel=document.getElementById("emp");
 EMP.forEach(e=>sel.insertAdjacentHTML("beforeend","<option>"+e[0]+"</option>"));
 document.getElementById("lgE").innerHTML=EMP.map(e=>'<span><i class="sw" style="background:'+e[1]+'"></i>'+e[0]+'</span>').join(" ");
-document.getElementById("add").onclick=()=>{
-const e=sel.value,a=document.getElementById("a").value,b=document.getElementById("b").value;
-const er=check(e,a,b);
-if(er){msg(er,"e");return}
-vac[e].push([a,b]);save(e);render();
-const s=status(e);
-msg("Добавлено: "+e+", "+fmt(a)+" – "+fmt(b)+" ("+nd(a,b)+" дн.)."+(s.has14?"":" Не забудьте часть не менее "+P.main+" дн."),"o")};
+
 const $=id=>document.getElementById(id);
 const PK=[["pBefore","before",0,60],["pAfter","after",0,60],["pMax","max",1,4],["pMain","main",1,28],["pMult","mult",1,28]];
 function audit(){const out=[];EMP.forEach(([e])=>vac[e].slice().forEach(p=>{const keep=vac[e];vac[e]=keep.filter(q=>q!==p);const er=check(e,p[0],p[1]);vac[e]=keep;if(er)out.push(e+" "+fmt(p[0])+"–"+fmt(p[1])+": "+er)}));$("audit").className="st "+(out.length?"bad":"good");$("audit").textContent=out.length?"Не соответствуют правилам: "+out.join("; "):"Все внесённые отпуска соответствуют правилам."}
@@ -189,6 +188,33 @@ $("pOM").onchange=()=>{P.om=$("pOM").checked;applyCfg()};
 $("tAdd").onclick=()=>{const a=$("tA").value,b=$("tB").value;if(!a||!b||b<a||a<"2027-01-01"||b>"2027-12-31"){$("audit").className="st bad";$("audit").textContent="Укажите корректные даты отпуска Татьяны в пределах 2027 года.";return}TAT.push([a,b]);TAT.sort((x,y)=>x[0]<y[0]?-1:1);$("tA").value="";$("tB").value="";applyCfg()};
 $("reset").onclick=()=>{Object.assign(P,P0);TAT=TAT0.map(t=>t.slice());applyCfg()};
 const aI=$("a"),bI=$("b");aI.onchange=()=>{if(!aI.value)return;bI.min=aI.value;if(!bI.value||bI.value<aI.value)bI.value=aI.value};
+let EDIT=null,SEL=null,ANC=null,DRAG=null,SUP=false;
+function setEdit(x){EDIT=x;$("add").textContent=x?"Сохранить":"Добавить";$("cancel").style.display=x?"":"none"}
+const inSel=d=>SEL&&d>=SEL[0]&&d<=SEL[1];
+function paint(){document.querySelectorAll("#cal .c[data-d]").forEach(c=>c.classList.toggle("sel",!!inSel(c.dataset.d)))}
+function chk(e,a,b){let old=null;if(EDIT){old=vac[EDIT.e];vac[EDIT.e]=old.filter(p=>!(p[0]===EDIT.a&&p[1]===EDIT.b))}const er=check(e,a,b);if(EDIT)vac[EDIT.e]=old;return er}
+function apply(a,b){if(b<a){const t=a;a=b;b=t}SEL=[a,b];$("a").value=a;$("b").value=b;$("b").min=a;paint();const er=chk(sel.value,a,b);
+msg(er?er:"Выбрано "+fmt(a)+" – "+fmt(b)+" ("+nd(a,b)+" дн.). "+(function(o){return o.length?"Пересечения: "+ovStr(o)+". ":"Ни с кем не пересекается. "})(others(sel.value,a,b))+"Можно "+(EDIT?"сохранять":"добавлять")+".",er?"e":"o")}
+function startEdit(e,a,b){setEdit({e,a,b});sel.value=e;$("a").value=a;$("b").value=b;$("b").min=a;SEL=[a,b];ANC=null;paint();msg("Изменяете отпуск: "+e+", "+fmt(a)+" – "+fmt(b)+". Выберите новые даты в полях или на календаре и нажмите «Сохранить».","o");window.scrollTo({top:0,behavior:"smooth"})}
+$("cancel").onclick=()=>{setEdit(null);SEL=null;ANC=null;paint();msg("")};
+$("add").onclick=()=>{
+const e=sel.value,a=$("a").value,b=$("b").value;
+const er=chk(e,a,b);
+if(er){msg(er,"e");return}
+const was=EDIT;
+if(was)vac[was.e]=vac[was.e].filter(p=>!(p[0]===was.a&&p[1]===was.b));
+vac[e].push([a,b]);save(e);if(was&&was.e!==e)save(was.e);
+setEdit(null);SEL=null;ANC=null;render();
+const s=status(e);
+msg((was?"Сохранено: ":"Добавлено: ")+e+", "+fmt(a)+" – "+fmt(b)+" ("+nd(a,b)+" дн.)."+(s.has14?"":" Не забудьте часть не менее "+P.main+" дн."),"o")};
+["a","b"].forEach(i=>$(i).addEventListener("change",()=>{const a=$("a").value,b=$("b").value;SEL=a&&b&&b>=a?[a,b]:null;ANC=null;paint()}));
+const calEl=$("cal"),dayOf=t=>{const c=t.closest&&t.closest(".c[data-d]");return c?c.dataset.d:null};
+calEl.addEventListener("mousedown",ev=>{SUP=false;const d=dayOf(ev.target);if(d&&ev.button===0){DRAG={a:d,moved:false};ev.preventDefault()}});
+calEl.addEventListener("mouseover",ev=>{if(!DRAG)return;const d=dayOf(ev.target);if(!d)return;if(d!==DRAG.a)DRAG.moved=true;if(DRAG.moved){SEL=d<DRAG.a?[d,DRAG.a]:[DRAG.a,d];paint()}});
+document.addEventListener("mouseup",ev=>{if(!DRAG)return;const dr=DRAG;DRAG=null;if(dr.moved){const d=dayOf(ev.target)||(SEL&&(SEL[0]===dr.a?SEL[1]:SEL[0]))||dr.a;SUP=true;ANC=null;apply(dr.a,d)}});
+calEl.addEventListener("click",ev=>{if(SUP){SUP=false;return}const d=dayOf(ev.target);if(!d)return;
+if(ANC){const a=ANC;ANC=null;apply(a,d)}
+else{ANC=d;SEL=[d,d];paint();$("a").value=d;$("b").value=d;$("b").min=d;msg("Начало: "+fmt(d)+". Нажмите на последний день отпуска (на тот же день, если отпуск из одного дня).","o")}});
 settings();render();audit();
 if(db){setSt("Подключение к общей базе…");
 db.collection("plan").onSnapshot(s=>{s.docs.forEach(d=>{try{const j=JSON.parse(d.data().json);
